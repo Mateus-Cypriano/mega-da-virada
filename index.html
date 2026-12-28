@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Bolão Mega da Virada 2026 — Supabase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            mega: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+              950: '#022c22',
+            },
+            gold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #f0f7f4;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mega-ball {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(145deg, #059669 0%, #065f46 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 4px rgba(6, 78, 59, 0.25), inset 0 1px 1px rgba(255,255,255,0.35);
+    }
+    .mega-ball.hit {
+      background: linear-gradient(145deg, #fbbf24 0%, #d97706 100%);
+      color: #1c1917;
+      box-shadow: 0 0 0 2px #fef08a, 0 2px 6px rgba(217, 119, 6, 0.4);
+      transform: scale(1.06);
+    }
+    .mega-ball.pending {
+      background: linear-gradient(145deg, #64748b 0%, #334155 100%);
+      box-shadow: 0 2px 4px rgba(51, 65, 85, 0.25);
+    }
+    .volante-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 1 / 1;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      border: 1.5px solid #d1fae5;
+      background: #ffffff;
+      color: #064e3b;
+      transition: all 0.12s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .volante-num:hover {
+      border-color: #059669;
+      background: #ecfdf5;
+    }
+    .volante-num.selected {
+      background: linear-gradient(145deg, #059669 0%, #047857 100%);
+      color: #ffffff;
+      border-color: #047857;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.35);
+      transform: scale(1.05);
+    }
+    .volante-num.drawn-selected {
+      background: linear-gradient(145deg, #f59e0b 0%, #d97706 100%);
+      color: #ffffff;
+      border-color: #b45309;
+      transform: scale(1.05);
+    }
+    .bottom-nav-active {
+      color: #047857;
+    }
+    .bottom-nav-active .nav-icon-wrap {
+      background: #d1fae5;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-enter { animation: fadeSlideIn 0.2s ease-out; }
+    .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-gradient-to-r from-mega-950 via-mega-900 to-mega-800 text-white shadow-lg">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center shrink-0 shadow">
+          <i data-lucide="clover" class="w-5 h-5 text-mega-950"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">Bolão Mega da Virada</h1>
+            <span id="connBadge" class="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-emerald-200 border border-white/20">
+              Demo Local
+            </span>
+          </div>
+          <p class="text-[11px] text-emerald-200 truncate">Conc. 3100 • Sorteio 01/01/2027 às 11h</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnOpenDbConfig" type="button" title="Conectar Supabase" class="p-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white transition cursor-pointer">
+          <i data-lucide="database" class="w-4 h-4"></i>
+        </button>
+        <button id="btnAuthAction" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition border shadow-sm cursor-pointer bg-white/10 text-white border-white/25 hover:bg-white/20">
+          <i id="authIcon" data-lucide="log-in" class="w-3.5 h-3.5"></i>
+          <span id="authLabel">Entrar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Navigation -->
+    <nav class="hidden md:block border-t border-white/10 bg-mega-950/30">
+      <div class="max-w-6xl mx-auto px-4 flex items-center gap-1 py-1.5">
+        <button type="button" data-nav="dashboard" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Dashboard
+        </button>
+        <button type="button" data-nav="games" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="ticket" class="w-3.5 h-3.5"></i> Cartões / Jogos
+        </button>
+        <button type="button" data-nav="sheet" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Planilha
+        </button>
+        <button type="button" data-nav="participants" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i> Participantes
+        </button>
+        <button type="button" data-nav="checker" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Conferidor
+        </button>
+        <div class="flex-1"></div>
+        <button id="btnDesktopAddGame" type="button" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-gold-400 text-mega-950 hover:bg-gold-500 transition cursor-pointer">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> <span id="lblDesktopAddGame">Novo Jogo</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Status Banner -->
+  <div id="roleBanner" class="bg-emerald-900/5 border-b border-emerald-200/70">
+    <div class="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div id="roleBannerText" class="flex items-center gap-2 text-mega-900 font-medium">
+        <i data-lucide="eye" class="w-3.5 h-3.5 text-mega-600 shrink-0"></i>
+        <span>Modo <strong>Participante</strong>: exibindo apenas jogos <strong>pagos e confirmados</strong>.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnRefreshData" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-emerald-300 text-mega-800 font-semibold hover:bg-emerald-50 transition cursor-pointer">
+          <i data-lucide="refresh-cw" class="w-3 h-3"></i> Sincronizar
+        </button>
+        <button id="btnRequestGameBanner" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-md bg-mega-700 text-white font-bold hover:bg-mega-800 transition cursor-pointer">
+          <i data-lucide="plus" class="w-3 h-3"></i> Enviar Meu Jogo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-4 pb-24 md:pb-10">
+
+    <!-- VIEW: DASHBOARD -->
+    <section id="view-dashboard" class="view-section view-enter space-y-4">
+      <div class="rounded-2xl bg-gradient-to-br from-mega-800 via-mega-700 to-emerald-600 text-white p-4 sm:p-5 shadow-md relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-gold-400/15 blur-xl pointer-events-none"></div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gold-400 mb-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Concurso Especial 3100 • Não acumula
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Prêmio estimado: +R$ 1 bilhão</h2>
+            <p class="text-xs sm:text-sm text-emerald-100 mt-0.5">Apostas individuais até 31/12 às 22h • Sorteio 01/01/2027 às 11h (BRT)</p>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center shrink-0">
+            <div class="bg-white/15 backdrop-blur rounded-xl px-2.5 py-2 min-w-[54px]">
+              <div id="cdDays" class="text-lg sm:text-xl font-extrabold tabular-nums">--</div>
+              <div class="text-[10px] text-emerald-100 uppercase">Dias</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur rounded-xl px-2.5 py-2 min-w-[54px]">
+              <div id="cdHours" class="text-lg sm:text-xl font-extrabold tabular-nums">--</div>
+              <div class="text-[10px] text-emerald-100 uppercase">Hrs</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur rounded-xl px-2.5 py-2 min-w-[54px]">
+              <div id="cdMins" class="text-lg sm:text-xl font-extrabold tabular-nums">--</div>
+              <div class="text-[10px] text-emerald-100 uppercase">Min</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur rounded-xl px-2.5 py-2 min-w-[54px]">
+              <div id="cdSecs" class="text-lg sm:text-xl font-extrabold tabular-nums">--</div>
+              <div class="text-[10px] text-emerald-100 uppercase">Seg</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-4 shadow-sm border border-emerald-100">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Jogos por Participante</h3>
+            <p id="chartBarSubtitle" class="text-xs text-slate-500">Somente jogos pagos e confirmados</p>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chartParticipants"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100">
+          <div class="mb-3">
+            <h3 id="chartDoughnutTitle" class="text-sm font-bold text-slate-900">Jogos por Setor</h3>
+            <p id="chartDoughnutSubtitle" class="text-xs text-slate-500">Distribuição dos cartões confirmados</p>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chartStatus"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-900">Tabela Oficial Caixa (Mega da Virada 2026)</h3>
+          <span class="text-[11px] font-medium text-slate-500">Prob. 6 dez.: 1 em 50.063.860</span>
+        </div>
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <div class="shrink-0 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-center"><div class="text-xs font-bold text-mega-800">6 dez.</div><div class="text-xs text-slate-600">R$ 6,00</div></div>
+          <div class="shrink-0 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-center"><div class="text-xs font-bold text-mega-800">7 dez.</div><div class="text-xs text-slate-600">R$ 42,00</div></div>
+          <div class="shrink-0 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-center"><div class="text-xs font-bold text-mega-800">8 dez.</div><div class="text-xs text-slate-600">R$ 168,00</div></div>
+          <div class="shrink-0 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-center"><div class="text-xs font-bold text-mega-800">9 dez.</div><div class="text-xs text-slate-600">R$ 504,00</div></div>
+          <div class="shrink-0 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-center"><div class="text-xs font-bold text-mega-800">10 dez.</div><div class="text-xs text-slate-600">R$ 1.260,00</div></div>
+          <div class="shrink-0 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-center"><div class="text-xs font-bold text-mega-800">11 dez.</div><div class="text-xs text-slate-600">R$ 2.772,00</div></div>
+          <div class="shrink-0 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-center"><div class="text-xs font-bold text-mega-800">12 dez.</div><div class="text-xs text-slate-600">R$ 5.544,00</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: GAMES / CARDS -->
+    <section id="view-games" class="view-section hidden space-y-4">
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-emerald-100 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Cartões e Jogos</h2>
+            <p id="gamesCountLabel" class="text-xs text-slate-500">Carregando...</p>
+          </div>
+          <button id="btnAddGameInline" type="button" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-mega-700 text-white hover:bg-mega-800 transition shadow-sm cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i> <span id="lblAddGameInline">Novo Jogo</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="filterSearch" type="text" placeholder="Buscar nome ou dezena (ex: 07)..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-mega-500">
+          </div>
+          <select id="filterParticipant" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-mega-500">
+            <option value="all">Todos os participantes</option>
+          </select>
+          <select id="filterStatus" class="hidden w-full px-3 py-2 text-xs rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <option value="all">Status: Todos (Admin)</option>
+            <option value="paid">Somente Pagos</option>
+            <option value="pending">Somente Pendentes</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="gamesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- VIEW: SPREADSHEET / PLANILHA -->
+    <section id="view-sheet" class="view-section hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Planilha de Controle</h2>
+            <p id="sheetSubtitle" class="text-xs text-slate-500">Visão consolidada dos jogos registrados</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnCopySummary" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-mega-800 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Resumo
+            </button>
+            <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-mega-700 text-white hover:bg-mega-800 transition cursor-pointer">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Exportar CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px] tracking-wider">
+                <th class="py-2.5 px-3 font-semibold">#</th>
+                <th class="py-2.5 px-3 font-semibold">Participante</th>
+                <th class="py-2.5 px-3 font-semibold">Setor</th>
+                <th class="py-2.5 px-3 font-semibold">Dezenas</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Qtd</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Valor</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Status</th>
+                <th id="thAdminActions" class="hidden py-2.5 px-3 font-semibold text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="sheetBody" class="divide-y divide-slate-100"></tbody>
+            <tfoot id="sheetFoot" class="bg-emerald-50/70 border-t border-emerald-200 font-bold text-mega-950"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: PARTICIPANTS -->
+    <section id="view-participants" class="view-section hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Participantes do Bolão</h2>
+          <p id="participantsSubtitle" class="text-xs text-slate-500">Resumo de cotas e jogos por pessoa</p>
+        </div>
+        <button id="btnAddParticipant" type="button" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-mega-700 text-white hover:bg-mega-800 transition cursor-pointer">
+          <i data-lucide="user-plus" class="w-4 h-4"></i> Adicionar Pessoa
+        </button>
+      </div>
+      <div id="participantsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- VIEW: CHECKER -->
+    <section id="view-checker" class="view-section hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Conferidor de Resultado</h2>
+            <p class="text-xs text-slate-500">Selecione até 6 dezenas sorteadas para destacar Quadra, Quina ou Sena.</p>
+          </div>
+          <button id="btnClearChecker" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Limpar
+          </button>
+        </div>
+        <div id="checkerSelectedBar" class="flex flex-wrap items-center gap-2 min-h-[38px] p-2.5 rounded-xl bg-amber-50 border border-amber-200"></div>
+        <div id="checkerGrid" class="grid grid-cols-6 sm:grid-cols-10 gap-1.5"></div>
+      </div>
+      <div id="checkerResults" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] safe-bottom">
+    <div class="grid grid-cols-5 px-1 pt-1.5">
+      <button type="button" data-nav="dashboard" class="mnav-btn flex flex-col items-center gap-0.5 py-1 text-[10px] font-semibold text-slate-500 cursor-pointer"><span class="nav-icon-wrap p-1.5 rounded-xl transition"><i data-lucide="layout-dashboard" class="w-4 h-4"></i></span>Início</button>
+      <button type="button" data-nav="games" class="mnav-btn flex flex-col items-center gap-0.5 py-1 text-[10px] font-semibold text-slate-500 cursor-pointer"><span class="nav-icon-wrap p-1.5 rounded-xl transition"><i data-lucide="ticket" class="w-4 h-4"></i></span>Cartões</button>
+      <button type="button" data-nav="sheet" class="mnav-btn flex flex-col items-center gap-0.5 py-1 text-[10px] font-semibold text-slate-500 cursor-pointer"><span class="nav-icon-wrap p-1.5 rounded-xl transition"><i data-lucide="table-2" class="w-4 h-4"></i></span>Planilha</button>
+      <button type="button" data-nav="participants" class="mnav-btn flex flex-col items-center gap-0.5 py-1 text-[10px] font-semibold text-slate-500 cursor-pointer"><span class="nav-icon-wrap p-1.5 rounded-xl transition"><i data-lucide="users" class="w-4 h-4"></i></span>Pessoas</button>
+      <button type="button" data-nav="checker" class="mnav-btn flex flex-col items-center gap-0.5 py-1 text-[10px] font-semibold text-slate-500 cursor-pointer"><span class="nav-icon-wrap p-1.5 rounded-xl transition"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>Conferir</button>
+    </div>
+  </nav>
+
+  <!-- MODAL: Supabase Config -->
+  <div id="modalDbConfig" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-mega-700 flex items-center justify-center">
+            <i data-lucide="database" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Conexão Supabase</h3>
+            <p class="text-xs text-slate-500">Cole as chaves do seu projeto para ativar o banco online</p>
+          </div>
+        </div>
+        <button type="button" data-close-modal="modalDbConfig" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form id="formDbConfig" class="space-y-3">
+        <div>
+          <label for="inputSbUrl" class="block text-xs font-semibold text-slate-700 mb-1">Project URL (Supabase)</label>
+          <input id="inputSbUrl" type="url" placeholder="https://xxxxxxxx.supabase.co" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-mega-500">
+        </div>
+        <div>
+          <label for="inputSbKey" class="block text-xs font-semibold text-slate-700 mb-1">Anon Public Key</label>
+          <textarea id="inputSbKey" rows="2" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-3 py-2 text-[11px] font-mono rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-mega-500"></textarea>
+        </div>
+        <p class="text-[11px] text-slate-500">Enquanto estiver vazio, o app funciona em <strong>Modo Demo Local</strong> (PIN Admin: <code>2026</code>).</p>
+        <div class="flex gap-2">
+          <button id="btnDisconnectSb" type="button" class="flex-1 py-2 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 cursor-pointer">Usar Demo Local</button>
+          <button type="submit" class="flex-1 py-2 rounded-xl bg-mega-700 text-white font-bold text-xs hover:bg-mega-800 cursor-pointer">Conectar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Auth (Supabase Login / Cadastro OR Demo PIN) -->
+  <div id="modalAuth" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 id="modalAuthTitle" class="text-base font-bold text-slate-900">Entrar no Bolão</h3>
+          <p id="modalAuthSub" class="text-xs text-slate-500">Acesse com seu e-mail ou crie sua conta</p>
+        </div>
+        <button type="button" data-close-modal="modalAuth" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Demo Mode PIN form -->
+      <form id="formDemoPin" class="hidden space-y-3">
+        <div>
+          <label for="inputDemoPin" class="block text-xs font-semibold text-slate-700 mb-1">PIN de Administrador (Demo Local)</label>
+          <input id="inputDemoPin" type="password" inputmode="numeric" maxlength="10" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-300 text-center font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-mega-500">
+          <p class="text-[11px] text-slate-500 mt-1.5 text-center">PIN padrão: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold">2026</code></p>
+        </div>
+        <p id="demoPinError" class="hidden text-xs text-rose-600 font-semibold text-center"></p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-mega-700 text-white font-bold text-xs hover:bg-mega-800 cursor-pointer">Entrar como Admin</button>
+      </form>
+
+      <!-- Supabase Auth Tabs -->
+      <div id="supabaseAuthWrap" class="hidden space-y-3">
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100">
+          <button id="tabLogin" type="button" class="py-1.5 rounded-lg text-xs font-bold bg-white text-mega-900 shadow-sm cursor-pointer">Entrar</button>
+          <button id="tabSignup" type="button" class="py-1.5 rounded-lg text-xs font-semibold text-slate-500 cursor-pointer">Criar Conta</button>
+        </div>
+
+        <form id="formSbAuth" class="space-y-2.5">
+          <div id="signupExtraFields" class="hidden space-y-2.5">
+            <input id="authName" type="text" placeholder="Seu nome completo" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-mega-500">
+            <div class="grid grid-cols-2 gap-2">
+              <input id="authDept" type="text" placeholder="Setor (ex: TI)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-mega-500">
+              <input id="authPhone" type="text" placeholder="WhatsApp (opc.)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-mega-500">
+            </div>
+          </div>
+          <input id="authEmail" type="email" required placeholder="seu-email@empresa.com" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-mega-500">
+          <input id="authPassword" type="password" required minlength="6" placeholder="Senha (mín. 6 caracteres)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-mega-500">
+          <p id="sbAuthError" class="hidden text-xs text-rose-600 font-semibold"></p>
+          <button id="btnSubmitSbAuth" type="submit" class="w-full py-2.5 rounded-xl bg-mega-700 hover:bg-mega-800 text-white font-bold text-xs transition cursor-pointer">Entrar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Game -->
+  <div id="modalGame" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 id="modalGameTitle" class="text-base font-extrabold text-slate-900">Novo Jogo / Cartão</h3>
+          <p id="modalGameSub" class="text-xs text-slate-500">Escolha de 6 a 20 dezenas no volante (01–60)</p>
+        </div>
+        <button type="button" data-close-modal="modalGame" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form id="formGame" class="space-y-4">
+        <input id="gameIdField" type="hidden">
+        <div id="gameAdminFields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="gameParticipant" class="block text-xs font-semibold text-slate-700 mb-1">Participante</label>
+            <select id="gameParticipant" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-mega-500"></select>
+          </div>
+          <div>
+            <label for="gameStatus" class="block text-xs font-semibold text-slate-700 mb-1">Status de Pagamento</label>
+            <select id="gameStatus" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-mega-500">
+              <option value="paid">Pago (visível a todos)</option>
+              <option value="pending">Pendente (somente Admin)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="userPendingNotice" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          Seu jogo será enviado como <strong>Pendente</strong> e ficará oculto da lista pública até o administrador confirmar o pagamento.
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-semibold text-slate-700">
+              Dezenas: <span id="volanteCount" class="text-mega-700 font-extrabold">0</span>/20
+              <span class="mx-1.5 text-slate-300">•</span>
+              Valor: <span id="volantePrice" class="text-mega-800 font-extrabold">R$ 0,00</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnSurpresinha" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gold-400/20 text-amber-900 border border-amber-300 text-[11px] font-bold hover:bg-gold-400/30 cursor-pointer"><i data-lucide="shuffle" class="w-3 h-3"></i> Surpresinha (6)</button>
+              <button id="btnClearVolante" type="button" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold hover:bg-slate-200 cursor-pointer">Limpar</button>
+            </div>
+          </div>
+          <div id="volanteGrid" class="grid grid-cols-6 sm:grid-cols-10 gap-1.5 p-2 rounded-xl bg-emerald-50/50 border border-emerald-100"></div>
+        </div>
+
+        <div>
+          <label for="gameNotes" class="block text-xs font-semibold text-slate-700 mb-1">Observação (opcional)</label>
+          <input id="gameNotes" type="text" maxlength="80" placeholder="Ex: Vou mandar o Pix hoje..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-mega-500">
+        </div>
+
+        <p id="gameFormError" class="hidden text-xs text-rose-600 font-semibold"></p>
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" data-close-modal="modalGame" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 cursor-pointer">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-mega-700 hover:bg-mega-800 text-white font-bold text-xs shadow-sm cursor-pointer">Salvar Jogo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Participant -->
+  <div id="modalParticipant" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between">
+        <h3 id="modalParticipantTitle" class="text-base font-extrabold text-slate-900">Novo Participante</h3>
+        <button type="button" data-close-modal="modalParticipant" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="formParticipant" class="space-y-3">
+        <input id="participantIdField" type="hidden">
+        <input id="participantName" type="text" required placeholder="Nome completo" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-mega-500">
+        <input id="participantDept" type="text" required placeholder="Setor / Equipe" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-mega-500">
+        <input id="participantPhone" type="text" placeholder="WhatsApp (opcional)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-mega-500">
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" data-close-modal="modalParticipant" class="flex-1 py-2 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 cursor-pointer">Cancelar</button>
+          <button type="submit" class="flex-1 py-2 rounded-xl bg-mega-700 text-white font-bold text-xs hover:bg-mega-800 cursor-pointer">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirm Delete -->
+  <div id="modalConfirm" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-xs p-5 shadow-2xl space-y-4 text-center">
+      <div class="w-11 h-11 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto"><i data-lucide="trash-2" class="w-5 h-5"></i></div>
+      <div>
+        <h3 id="confirmTitle" class="text-sm font-bold text-slate-900">Confirmar exclusão</h3>
+        <p id="confirmMessage" class="text-xs text-slate-500 mt-1">Essa ação não pode ser desfeita.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" data-close-modal="modalConfirm" class="flex-1 py-2 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 cursor-pointer">Cancelar</button>
+        <button id="btnConfirmAction" type="button" class="flex-1 py-2 rounded-xl bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 cursor-pointer">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed top-16 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // CONFIGURAÇÃO OPCIONAL FIXA (preencha ao hospedar no Netlify/Vercel)
+      // Se deixar vazio, o app roda em Modo Demo Local ou aceita conexão pelo ícone de Banco no topo.
+      // ============================================================
+      const DEFAULT_SUPABASE_URL = 'https://rwuedibrqgqguyvbpnxd.supabase.co';
+      const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_6haNNHOavZakvj0Y57lTYA_4WpRTwTs';
+
+      const SB_CONFIG_KEY = 'bolao_mega_supabase_cfg_v1';
+      const LOCAL_STATE_KEY = 'bolao_mega_virada_2026_v1';
+
+      const PRICING_TABLE = {
+        6: 6, 7: 42, 8: 168, 9: 504, 10: 1260,
+        11: 2772, 12: 5544, 13: 10296, 14: 18018, 15: 30030,
+        16: 48048, 17: 74256, 18: 111384, 19: 162792, 20: 232560
+      };
+
+      function getDefaultDemoState() {
+        return {
+          adminPin: '2026',
+          participants: [
+            { id: 'p1', name: 'Ana Paula', department: 'RH', phone: '(24) 99911-1001' },
+            { id: 'p2', name: 'Bruno Costa', department: 'TI', phone: '(24) 99922-2002' },
+            { id: 'p3', name: 'Carla Mendes', department: 'Financeiro', phone: '(24) 99933-3003' },
+            { id: 'p4', name: 'Diego Silva', department: 'Comercial', phone: '(24) 99944-4004' },
+            { id: 'p5', name: 'Fernanda Lima', department: 'Marketing', phone: '(24) 99955-5005' },
+            { id: 'p6', name: 'Rafael Rocha', department: 'Operações', phone: '(24) 99966-6006' }
+          ],
+          games: [
+            { id: 'g1', participantId: 'p1', numbers: [4, 12, 23, 38, 47, 56], status: 'paid', createdAt: '2026-12-20', notes: 'Pago via Pix' },
+            { id: 'g2', participantId: 'p1', numbers: [7, 15, 22, 33, 41, 59], status: 'paid', createdAt: '2026-12-21', notes: 'Surpresinha' },
+            { id: 'g3', participantId: 'p2', numbers: [2, 10, 19, 28, 37, 46, 55], status: 'paid', createdAt: '2026-12-21', notes: 'Aposta 7 dezenas' },
+            { id: 'g4', participantId: 'p2', numbers: [5, 14, 27, 36, 48, 60], status: 'pending', createdAt: '2026-12-27', notes: 'Aguardando Pix' },
+            { id: 'g5', participantId: 'p3', numbers: [8, 16, 25, 34, 43, 52], status: 'paid', createdAt: '2026-12-22', notes: 'Pago no dinheiro' },
+            { id: 'g6', participantId: 'p3', numbers: [1, 11, 21, 31, 41, 51], status: 'paid', createdAt: '2026-12-23', notes: 'Datas de família' },
+            { id: 'g7', participantId: 'p4', numbers: [6, 17, 29, 39, 49, 58], status: 'paid', createdAt: '2026-12-24', notes: 'Pago via Pix' },
+            { id: 'g8', participantId: 'p4', numbers: [3, 13, 24, 35, 45, 57], status: 'pending', createdAt: '2026-12-28', notes: 'Prometeu pagar hoje' },
+            { id: 'g9', participantId: 'p5', numbers: [9, 18, 26, 32, 44, 54], status: 'paid', createdAt: '2026-12-25', notes: 'Pago via Pix' },
+            { id: 'g10', participantId: 'p6', numbers: [10, 20, 30, 40, 50, 60], status: 'paid', createdAt: '2026-12-26', notes: 'Dezenas redondas' },
+            { id: 'g11', participantId: 'p6', numbers: [7, 14, 21, 28, 35, 42], status: 'pending', createdAt: '2026-12-28', notes: 'Pendente confirmação' }
+          ]
+        };
+      }
+
+      function readStoredSbConfig() {
+        if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_ANON_KEY) {
+          return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY };
+        }
+        try {
+          const raw = localStorage.getItem(SB_CONFIG_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && p.url && p.key) return p;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function saveSbConfig(url, key) {
+        try {
+          if (url && key) localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({ url, key }));
+          else localStorage.removeItem(SB_CONFIG_KEY);
+        } catch (e) {}
+      }
+
+      function loadDemoState() {
+        try {
+          const raw = localStorage.getItem(LOCAL_STATE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && Array.isArray(p.participants) && Array.isArray(p.games)) return p;
+          }
+        } catch (e) {}
+        return getDefaultDemoState();
+      }
+
+      function saveDemoState() {
+        try { localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      let sbClient = null;
+      let sbMode = false;
+      let currentUser = null; // Supabase auth user
+      let currentProfile = null; // { id, name, department, role }
+      let myParticipantId = null;
+      let authTab = 'login';
+      let currentRole = 'user'; // 'user' | 'admin'
+      let state = loadDemoState();
+      let currentView = 'dashboard';
+      let checkerNumbers = [];
+      let volanteSelected = [];
+      let confirmCallback = null;
+      let chartParticipantsInstance = null;
+      let chartStatusInstance = null;
+
+      function formatCurrency(val) {
+        return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      }
+      function pad2(n) { return String(n).padStart(2, '0'); }
+      function getGamePrice(nums) { return PRICING_TABLE[(nums || []).length] || 0; }
+      function getParticipant(id) {
+        return state.participants.find(p => p.id === id) || { id: '', name: 'Participante', department: '-', phone: '' };
+      }
+      function getVisibleGames() {
+        if (currentRole === 'admin') return state.games.slice();
+        return state.games.filter(g => g.status === 'paid');
+      }
+
+      function showToast(msg, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const colors = {
+          success: 'bg-mega-800 text-white border-mega-700',
+          warning: 'bg-amber-600 text-white border-amber-500',
+          error: 'bg-rose-600 text-white border-rose-500'
+        };
+        el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl text-xs font-semibold shadow-lg border transition-all duration-300 ${colors[type] || colors.success}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, type === 'error' ? 8000 : 3200);
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.add('hidden');
+      }
+
+      function copyToClipboard(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(() => showToast('Resumo copiado!')).catch(() => fallbackCopy(text));
+        } else { fallbackCopy(text); }
+      }
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('Resumo copiado!'); } catch (e) { showToast('Não foi possível copiar.', 'error'); }
+        document.body.removeChild(ta);
+      }
+
+      // ================= SUPABASE DATA LAYER =================
+      function normalizeSbUrl(url) {
+        return String(url || '').trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+      }
+
+      async function initSupabaseIfConfigured() {
+        const cfg = readStoredSbConfig();
+        if (!cfg || typeof window.supabase === 'undefined') {
+          sbClient = null;
+          sbMode = false;
+          currentUser = null;
+          currentProfile = null;
+          myParticipantId = null;
+          currentRole = 'user';
+          state = loadDemoState();
+          updateUIForRole();
+          return;
+        }
+        try {
+          const cleanUrl = normalizeSbUrl(cfg.url);
+          sbClient = window.supabase.createClient(cleanUrl, cfg.key.trim());
+          sbMode = true;
+          const { data: sessionData } = await sbClient.auth.getSession();
+          currentUser = sessionData && sessionData.session ? sessionData.session.user : null;
+          await syncProfileAndRole();
+          await fetchSupabaseData();
+        } catch (err) {
+          const detail = (err && (err.message || err.error_description || err.details)) ? (err.message || err.error_description || err.details) : String(err || 'Erro desconhecido');
+          console.error('Supabase init error:', err);
+          showToast('Erro Supabase: ' + detail, 'error');
+          const errBox = document.getElementById('sbAuthError');
+          if (errBox) { errBox.textContent = 'Erro Supabase: ' + detail; errBox.classList.remove('hidden'); }
+          sbMode = false;
+          sbClient = null;
+          state = loadDemoState();
+        }
+        updateUIForRole();
+      }
+
+      async function syncProfileAndRole() {
+        currentProfile = null;
+        myParticipantId = null;
+        currentRole = 'user';
+        if (!sbClient || !currentUser) return;
+        const { data: prof } = await sbClient
+          .from('profiles')
+          .select('id, name, department, role')
+          .eq('id', currentUser.id)
+          .maybeSingle();
+        if (prof) {
+          currentProfile = prof;
+          currentRole = prof.role === 'admin' ? 'admin' : 'user';
+        }
+        const { data: part } = await sbClient
+          .from('participants')
+          .select('id')
+          .eq('user_id', currentUser.id)
+          .maybeSingle();
+        if (part) myParticipantId = part.id;
+      }
+
+      async function fetchSupabaseData() {
+        if (!sbClient) return;
+        // RLS no Supabase garante que jogos pendentes NUNCA sejam retornados para quem não é admin
+        const [pRes, gRes] = await Promise.all([
+          sbClient.from('participants').select('id, name, department, phone, user_id').order('name'),
+          sbClient.from('games').select('id, participant_id, numbers, status, notes, created_at').order('created_at', { ascending: false })
+        ]);
+        if (pRes.error) throw pRes.error;
+        if (gRes.error) throw gRes.error;
+        state.participants = pRes.data || [];
+        state.games = (gRes.data || []).map(g => ({
+          id: g.id,
+          participantId: g.participant_id,
+          numbers: Array.isArray(g.numbers) ? g.numbers.slice().sort((a, b) => a - b) : [],
+          status: g.status,
+          notes: g.notes || '',
+          createdAt: (g.created_at || '').slice(0, 10)
+        }));
+      }
+
+      // ================= UI ROLE / AUTH SYNC =================
+      function updateUIForRole() {
+        const isAdmin = currentRole === 'admin';
+        const isUserLoggedSb = sbMode && !!currentUser && !isAdmin;
+        const badge = document.getElementById('connBadge');
+        const authLabel = document.getElementById('authLabel');
+        const authIcon = document.getElementById('authIcon');
+        const btnAuth = document.getElementById('btnAuthAction');
+        const banner = document.getElementById('roleBanner');
+        const bannerText = document.getElementById('roleBannerText');
+        const btnRefresh = document.getElementById('btnRefreshData');
+        const btnReqBanner = document.getElementById('btnRequestGameBanner');
+        const btnDesktopAdd = document.getElementById('btnDesktopAddGame');
+        const lblDesktopAdd = document.getElementById('lblDesktopAddGame');
+        const btnAddGameInline = document.getElementById('btnAddGameInline');
+        const lblAddGameInline = document.getElementById('lblAddGameInline');
+        const btnAddPart = document.getElementById('btnAddParticipant');
+        const filterStatus = document.getElementById('filterStatus');
+        const thAdmin = document.getElementById('thAdminActions');
+
+        if (sbMode) {
+          badge.textContent = 'Supabase Online';
+          badge.className = 'hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/40';
+          btnRefresh.classList.remove('hidden'); btnRefresh.classList.add('inline-flex');
+        } else {
+          badge.textContent = 'Demo Local';
+          badge.className = 'hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-emerald-200 border border-white/20';
+          btnRefresh.classList.add('hidden'); btnRefresh.classList.remove('inline-flex');
+        }
+
+        if (isAdmin) {
+          btnAuth.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition border shadow-sm cursor-pointer bg-gold-400 text-mega-950 border-gold-500 hover:bg-gold-500';
+          authLabel.textContent = sbMode ? 'Admin (Sair)' : 'Admin (Sair)';
+          authIcon.setAttribute('data-lucide', 'shield-check');
+          banner.className = 'bg-amber-50 border-b border-amber-200';
+          bannerText.innerHTML = `<i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i><span class="text-amber-950">Modo <strong>Admin</strong>${sbMode && currentProfile ? ` (${currentProfile.name})` : ''}: vendo jogos <strong>pagos e pendentes</strong>.</span>`;
+          btnReqBanner.classList.add('hidden');
+          btnDesktopAdd.classList.remove('hidden'); btnDesktopAdd.classList.add('inline-flex'); lblDesktopAdd.textContent = 'Novo Jogo';
+          btnAddGameInline.classList.remove('hidden'); btnAddGameInline.classList.add('inline-flex'); lblAddGameInline.textContent = 'Novo Jogo';
+          btnAddPart.classList.remove('hidden'); btnAddPart.classList.add('inline-flex');
+          filterStatus.classList.remove('hidden');
+          thAdmin.classList.remove('hidden');
+        } else if (isUserLoggedSb) {
+          btnAuth.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition border shadow-sm cursor-pointer bg-emerald-700 text-white border-emerald-500 hover:bg-emerald-600';
+          authLabel.textContent = (currentProfile ? currentProfile.name.split(' ')[0] : 'Conta') + ' (Sair)';
+          authIcon.setAttribute('data-lucide', 'user-check');
+          banner.className = 'bg-emerald-900/5 border-b border-emerald-200/70';
+          bannerText.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5 text-mega-600 shrink-0"></i><span>Logado como <strong>Participante</strong>: lista pública exibe somente jogos <strong>pagos</strong>.</span>`;
+          btnReqBanner.classList.remove('hidden'); btnReqBanner.classList.add('inline-flex');
+          btnDesktopAdd.classList.remove('hidden'); btnDesktopAdd.classList.add('inline-flex'); lblDesktopAdd.textContent = 'Enviar Meu Jogo';
+          btnAddGameInline.classList.remove('hidden'); btnAddGameInline.classList.add('inline-flex'); lblAddGameInline.textContent = 'Enviar Meu Jogo';
+          btnAddPart.classList.add('hidden');
+          filterStatus.classList.add('hidden'); filterStatus.value = 'all';
+          thAdmin.classList.add('hidden');
+        } else {
+          btnAuth.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition border shadow-sm cursor-pointer bg-white/10 text-white border-white/25 hover:bg-white/20';
+          authLabel.textContent = sbMode ? 'Entrar / Cadastrar' : 'Entrar Admin';
+          authIcon.setAttribute('data-lucide', sbMode ? 'log-in' : 'lock');
+          banner.className = 'bg-emerald-900/5 border-b border-emerald-200/70';
+          bannerText.innerHTML = '<i data-lucide="eye" class="w-3.5 h-3.5 text-mega-600 shrink-0"></i><span>Modo <strong>Participante</strong>: exibindo apenas jogos <strong>pagos e confirmados</strong>.</span>';
+          btnReqBanner.classList.add('hidden');
+          btnDesktopAdd.classList.add('hidden'); btnDesktopAdd.classList.remove('inline-flex');
+          btnAddGameInline.classList.add('hidden'); btnAddGameInline.classList.remove('inline-flex');
+          btnAddPart.classList.add('hidden');
+          filterStatus.classList.add('hidden'); filterStatus.value = 'all';
+          thAdmin.classList.add('hidden');
+        }
+        renderAll();
+      }
+
+      // ================= RENDERING =================
+      function switchView(view) {
+        currentView = view;
+        document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+        const active = document.getElementById('view-' + view);
+        if (active) { active.classList.remove('hidden'); void active.offsetWidth; active.classList.add('view-enter'); }
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          const m = b.dataset.nav === view;
+          b.className = m
+            ? 'nav-btn px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-white/15 text-gold-400'
+            : 'nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer text-emerald-100 hover:bg-white/10';
+        });
+        document.querySelectorAll('.mnav-btn').forEach(b => {
+          const m = b.dataset.nav === view;
+          b.classList.toggle('bottom-nav-active', m);
+          b.classList.toggle('text-slate-500', !m);
+        });
+        if (view === 'dashboard') renderCharts();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function updateCountdown() {
+        const diff = Math.max(0, new Date('2027-01-01T11:00:00-03:00').getTime() - Date.now());
+        document.getElementById('cdDays').textContent = pad2(Math.floor(diff / 86400000));
+        document.getElementById('cdHours').textContent = pad2(Math.floor((diff / 3600000) % 24));
+        document.getElementById('cdMins').textContent = pad2(Math.floor((diff / 60000) % 60));
+        document.getElementById('cdSecs').textContent = pad2(Math.floor((diff / 1000) % 60));
+      }
+
+      function renderDashboard() {
+        const isAdmin = currentRole === 'admin';
+        const visibleGames = getVisibleGames();
+        const paidGames = visibleGames.filter(g => g.status === 'paid');
+        const pendingGames = isAdmin ? state.games.filter(g => g.status === 'pending') : [];
+        const totalPaidVal = paidGames.reduce((a, g) => a + getGamePrice(g.numbers), 0);
+        const totalPendingVal = pendingGames.reduce((a, g) => a + getGamePrice(g.numbers), 0);
+        const activeIds = new Set(visibleGames.map(g => g.participantId));
+        const avgPer = activeIds.size ? totalPaidVal / activeIds.size : 0;
+
+        const kpi = document.getElementById('kpiGrid');
+        kpi.innerHTML = isAdmin ? `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100"><div class="text-[11px] font-semibold uppercase text-slate-500">Arrecadado (Pago)</div><div class="text-lg sm:text-xl font-extrabold text-mega-900 tabular-nums mt-1">${formatCurrency(totalPaidVal)}</div><div class="text-[11px] text-emerald-700">${paidGames.length} jogos pagos</div></div>
+          <div class="bg-amber-50 rounded-2xl p-4 shadow-sm border border-amber-200"><div class="text-[11px] font-semibold uppercase text-amber-800">Pendente (Admin)</div><div class="text-lg sm:text-xl font-extrabold text-amber-900 tabular-nums mt-1">${formatCurrency(totalPendingVal)}</div><div class="text-[11px] text-amber-800">${pendingGames.length} aguardando</div></div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100"><div class="text-[11px] font-semibold uppercase text-slate-500">Total de Jogos</div><div class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums mt-1">${visibleGames.length}</div><div class="text-[11px] text-slate-500">Pagos + pendentes</div></div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100"><div class="text-[11px] font-semibold uppercase text-slate-500">Participantes</div><div class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums mt-1">${state.participants.length}</div><div class="text-[11px] text-slate-500">${activeIds.size} com jogos</div></div>
+        ` : `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100"><div class="text-[11px] font-semibold uppercase text-slate-500">Total Confirmado</div><div class="text-lg sm:text-xl font-extrabold text-mega-900 tabular-nums mt-1">${formatCurrency(totalPaidVal)}</div><div class="text-[11px] text-emerald-700">Somente cotas pagas</div></div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100"><div class="text-[11px] font-semibold uppercase text-slate-500">Jogos Confirmados</div><div class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums mt-1">${paidGames.length}</div><div class="text-[11px] text-slate-500">Cartões validados</div></div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100"><div class="text-[11px] font-semibold uppercase text-slate-500">Participantes</div><div class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums mt-1">${activeIds.size}</div><div class="text-[11px] text-slate-500">Com jogos pagos</div></div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100"><div class="text-[11px] font-semibold uppercase text-slate-500">Média p/ Pessoa</div><div class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums mt-1">${formatCurrency(avgPer)}</div><div class="text-[11px] text-slate-500">Base: jogos pagos</div></div>
+        `;
+        renderCharts();
+      }
+
+      function renderCharts() {
+        if (typeof Chart === 'undefined') return;
+        const isAdmin = currentRole === 'admin';
+        const visibleGames = getVisibleGames();
+        const visiblePartIds = new Set(visibleGames.map(g => g.participantId));
+        const chartParts = isAdmin ? state.participants : state.participants.filter(p => visiblePartIds.has(p.id));
+        const labels = chartParts.map(p => p.name.split(' ')[0]);
+        const paidData = chartParts.map(p => visibleGames.filter(g => g.participantId === p.id && g.status === 'paid').length);
+        const pendingData = isAdmin ? chartParts.map(p => visibleGames.filter(g => g.participantId === p.id && g.status === 'pending').length) : [];
+
+        document.getElementById('chartBarSubtitle').textContent = isAdmin ? 'Jogos pagos e pendentes por participante' : 'Somente jogos pagos e confirmados';
+        const barCtx = document.getElementById('chartParticipants').getContext('2d');
+        if (chartParticipantsInstance) chartParticipantsInstance.destroy();
+        const ds = [{ label: 'Pagos', data: paidData, backgroundColor: '#059669', borderRadius: 6 }];
+        if (isAdmin) ds.push({ label: 'Pendentes', data: pendingData, backgroundColor: '#f59e0b', borderRadius: 6 });
+        chartParticipantsInstance = new Chart(barCtx, {
+          type: 'bar', data: { labels: labels.length ? labels : ['-'], datasets: ds },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }, scales: { x: { stacked: isAdmin, grid: { display: false } }, y: { stacked: isAdmin, beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+
+        const dCtx = document.getElementById('chartStatus').getContext('2d');
+        if (chartStatusInstance) chartStatusInstance.destroy();
+        if (isAdmin) {
+          document.getElementById('chartDoughnutTitle').textContent = 'Status dos Pagamentos';
+          document.getElementById('chartDoughnutSubtitle').textContent = 'Visão exclusiva do Admin';
+          chartStatusInstance = new Chart(dCtx, {
+            type: 'doughnut',
+            data: { labels: ['Pagos', 'Pendentes'], datasets: [{ data: [visibleGames.filter(g => g.status === 'paid').length, visibleGames.filter(g => g.status === 'pending').length], backgroundColor: ['#059669', '#f59e0b'], borderWidth: 2, borderColor: '#fff' }] },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+          });
+        } else {
+          document.getElementById('chartDoughnutTitle').textContent = 'Jogos por Setor';
+          document.getElementById('chartDoughnutSubtitle').textContent = 'Distribuição dos cartões confirmados';
+          const map = {};
+          visibleGames.forEach(g => { const d = getParticipant(g.participantId).department || 'Geral'; map[d] = (map[d] || 0) + 1; });
+          const dl = Object.keys(map), dv = Object.values(map);
+          chartStatusInstance = new Chart(dCtx, {
+            type: 'doughnut',
+            data: { labels: dl.length ? dl : ['Sem dados'], datasets: [{ data: dv.length ? dv : [1], backgroundColor: dl.length ? ['#047857', '#10b981', '#0d9488', '#0284c7', '#d97706', '#65a30d'] : ['#cbd5e1'], borderWidth: 2, borderColor: '#fff' }] },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+          });
+        }
+      }
+
+      function populateParticipantSelects() {
+        const fs = document.getElementById('filterParticipant');
+        const cur = fs.value;
+        const visIds = new Set(getVisibleGames().map(g => g.participantId));
+        const list = currentRole === 'admin' ? state.participants : state.participants.filter(p => visIds.has(p.id));
+        fs.innerHTML = '<option value="all">Todos os participantes</option>' + list.map(p => `<option value="${p.id}">${p.name} (${p.department})</option>`).join('');
+        if ([...fs.options].some(o => o.value === cur)) fs.value = cur;
+        const gs = document.getElementById('gameParticipant');
+        gs.innerHTML = state.participants.map(p => `<option value="${p.id}">${p.name} — ${p.department}</option>`).join('');
+      }
+
+      function renderGames() {
+        populateParticipantSelects();
+        const isAdmin = currentRole === 'admin';
+        const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+        const pid = document.getElementById('filterParticipant').value;
+        const sf = isAdmin ? document.getElementById('filterStatus').value : 'paid';
+        const games = getVisibleGames().filter(g => {
+          if (pid !== 'all' && g.participantId !== pid) return false;
+          if (isAdmin && sf !== 'all' && g.status !== sf) return false;
+          if (q) {
+            const p = getParticipant(g.participantId);
+            if (!`${p.name} ${p.department} ${g.notes} ${g.numbers.map(pad2).join(' ')}`.toLowerCase().includes(q)) return false;
+          }
+          return true;
+        });
+        document.getElementById('gamesCountLabel').textContent = isAdmin ? `${games.length} cartão(ões) (pagos + pendentes)` : `${games.length} cartão(ões) pago(s) e confirmado(s)`;
+        const c = document.getElementById('gamesList');
+        if (!games.length) {
+          c.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center border border-dashed border-emerald-200 text-sm text-slate-500">Nenhum jogo encontrado.</div>`;
+          return;
+        }
+        c.innerHTML = games.map(g => {
+          const p = getParticipant(g.participantId);
+          const paid = g.status === 'paid';
+          return `
+            <div class="bg-white rounded-2xl p-4 shadow-sm border ${paid ? 'border-emerald-100' : 'border-amber-300 bg-amber-50/30'} flex flex-col justify-between gap-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap"><span class="text-xs font-extrabold text-slate-900">${p.name}</span><span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${p.department}</span></div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${g.numbers.length} dezenas • ${formatCurrency(getGamePrice(g.numbers))}${g.notes ? ' • ' + g.notes : ''}</div>
+                </div>
+                <span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${paid ? 'bg-emerald-100 text-mega-800' : 'bg-amber-100 text-amber-800 border border-amber-300'}">${paid ? 'Pago' : 'Pendente'}</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">${g.numbers.map(n => `<span class="mega-ball ${checkerNumbers.includes(n) ? 'hit' : (!paid ? 'pending' : '')}">${pad2(n)}</span>`).join('')}</div>
+              ${isAdmin ? `
+                <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <button type="button" data-action="toggle-status" data-id="${g.id}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${paid ? 'bg-amber-100 text-amber-800' : 'bg-emerald-600 text-white'}">${paid ? 'Marcar Pendente' : 'Confirmar Pago'}</button>
+                  <div class="flex gap-1.5">
+                    <button type="button" data-action="edit-game" data-id="${g.id}" class="p-1.5 rounded-lg border border-slate-200 text-slate-600 cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" data-action="delete-game" data-id="${g.id}" class="p-1.5 rounded-lg border border-rose-200 text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>` : ''}
+            </div>`;
+        }).join('');
+      }
+
+      function renderSheet() {
+        const isAdmin = currentRole === 'admin';
+        const games = getVisibleGames();
+        document.getElementById('sheetSubtitle').textContent = isAdmin ? 'Todos os jogos (visão Admin)' : 'Somente jogos pagos e confirmados';
+        let total = 0;
+        document.getElementById('sheetBody').innerHTML = games.length ? games.map((g, i) => {
+          const p = getParticipant(g.participantId); const price = getGamePrice(g.numbers); total += price; const paid = g.status === 'paid';
+          return `<tr class="${paid ? '' : 'bg-amber-50/50'}"><td class="py-2.5 px-3 text-slate-400">${i + 1}</td><td class="py-2.5 px-3 font-semibold whitespace-nowrap">${p.name}</td><td class="py-2.5 px-3 whitespace-nowrap">${p.department}</td><td class="py-2.5 px-3 font-mono font-bold text-mega-800 whitespace-nowrap">${g.numbers.map(pad2).join(' - ')}</td><td class="py-2.5 px-3 text-center">${g.numbers.length}</td><td class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">${formatCurrency(price)}</td><td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${paid ? 'bg-emerald-100 text-mega-800' : 'bg-amber-200 text-amber-900'}">${paid ? 'Pago' : 'Pendente'}</span></td>${isAdmin ? `<td class="py-2.5 px-3 text-right whitespace-nowrap"><button type="button" data-action="toggle-status" data-id="${g.id}" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold mr-1 cursor-pointer">${paid ? 'Pendente' : 'Pagar'}</button><button type="button" data-action="delete-game" data-id="${g.id}" class="p-1 text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>` : ''}</tr>`;
+        }).join('') : `<tr><td colspan="${isAdmin ? 8 : 7}" class="py-8 text-center text-slate-500">Nenhum jogo disponível.</td></tr>`;
+        document.getElementById('sheetFoot').innerHTML = games.length ? `<tr><td colspan="4" class="py-2.5 px-3 text-right">Total (${games.length} jogos):</td><td class="py-2.5 px-3 text-center">${games.reduce((a, g) => a + g.numbers.length, 0)}</td><td class="py-2.5 px-3 text-right">${formatCurrency(total)}</td><td colspan="${isAdmin ? 2 : 1}"></td></tr>` : '';
+      }
+
+      function renderParticipants() {
+        const isAdmin = currentRole === 'admin';
+        const visGames = getVisibleGames();
+        const visIds = new Set(visGames.map(g => g.participantId));
+        const list = isAdmin ? state.participants : state.participants.filter(p => visIds.has(p.id));
+        document.getElementById('participantsSubtitle').textContent = isAdmin ? `${state.participants.length} cadastrados` : `${list.length} com jogos confirmados`;
+        document.getElementById('participantsList').innerHTML = list.map(p => {
+          const pg = visGames.filter(g => g.participantId === p.id && g.status === 'paid');
+          const ng = isAdmin ? visGames.filter(g => g.participantId === p.id && g.status === 'pending') : [];
+          const init = p.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+          return `<div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3"><div class="w-10 h-10 rounded-full bg-mega-700 text-white font-bold text-xs flex items-center justify-center">${init}</div><div><div class="text-sm font-bold">${p.name}</div><div class="text-[11px] text-slate-500">${p.department}</div></div></div>
+              ${isAdmin ? `<div class="flex gap-1"><button type="button" data-action="edit-participant" data-id="${p.id}" class="p-1.5 text-slate-500 cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-action="delete-participant" data-id="${p.id}" class="p-1.5 text-rose-500 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div>` : ''}
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-emerald-50 rounded-xl p-2.5"><div class="text-[10px] font-semibold text-emerald-800 uppercase">Pagos</div><div class="font-extrabold text-mega-900">${pg.length} jogo(s)</div></div>
+              ${isAdmin ? `<div class="bg-amber-50 rounded-xl p-2.5"><div class="text-[10px] font-semibold text-amber-800 uppercase">Pendentes</div><div class="font-extrabold text-amber-900">${ng.length} jogo(s)</div></div>` : `<button type="button" data-action="filter-by-person" data-id="${p.id}" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-bold text-mega-800 text-[11px] cursor-pointer">Ver Cartões</button>`}
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      function renderChecker() {
+        const bar = document.getElementById('checkerSelectedBar');
+        bar.innerHTML = checkerNumbers.length ? checkerNumbers.map(n => `<span class="mega-ball hit">${pad2(n)}</span>`).join('') + `<span class="ml-auto text-xs font-bold text-amber-900">${checkerNumbers.length}/6</span>` : '<span class="text-xs text-amber-800 font-medium">Toque em até 6 dezenas abaixo para conferir acertos.</span>';
+        let html = '';
+        for (let n = 1; n <= 60; n++) html += `<button type="button" data-checker-num="${n}" class="volante-num ${checkerNumbers.includes(n) ? 'drawn-selected' : ''}">${pad2(n)}</button>`;
+        document.getElementById('checkerGrid').innerHTML = html;
+        const res = document.getElementById('checkerResults');
+        if (!checkerNumbers.length) { res.innerHTML = ''; return; }
+        const ranked = getVisibleGames().map(g => ({ ...g, hits: g.numbers.filter(n => checkerNumbers.includes(n)).length })).sort((a, b) => b.hits - a.hits);
+        res.innerHTML = `<div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 space-y-2"><h3 class="text-sm font-bold">Ranking de Acertos</h3>${ranked.map(g => `<div class="p-2.5 rounded-xl border border-slate-100 flex items-center justify-between gap-2"><span class="text-xs font-bold">${getParticipant(g.participantId).name}</span><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${g.hits >= 4 ? 'bg-gold-400 text-mega-950' : 'bg-slate-100 text-slate-700'}">${g.hits === 6 ? 'SENA' : g.hits === 5 ? 'QUINA' : g.hits === 4 ? 'QUADRA' : g.hits + ' acerto(s)'}</span></div>`).join('')}</div>`;
+      }
+
+      function renderVolante() {
+        let html = '';
+        for (let n = 1; n <= 60; n++) html += `<button type="button" data-volante-num="${n}" class="volante-num ${volanteSelected.includes(n) ? 'selected' : ''}">${pad2(n)}</button>`;
+        document.getElementById('volanteGrid').innerHTML = html;
+        document.getElementById('volanteCount').textContent = volanteSelected.length;
+        document.getElementById('volantePrice').textContent = formatCurrency(PRICING_TABLE[volanteSelected.length] || 0);
+      }
+
+      function renderAll() {
+        renderDashboard(); renderGames(); renderSheet(); renderParticipants(); renderChecker();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function openGameModal(gameId = null) {
+        const isAdmin = currentRole === 'admin';
+        populateParticipantSelects();
+        document.getElementById('gameFormError').classList.add('hidden');
+        document.getElementById('gameAdminFields').classList.toggle('hidden', !isAdmin);
+        document.getElementById('userPendingNotice').classList.toggle('hidden', isAdmin);
+        if (gameId && isAdmin) {
+          const g = state.games.find(x => x.id === gameId);
+          if (!g) return;
+          document.getElementById('modalGameTitle').textContent = 'Editar Jogo';
+          document.getElementById('gameIdField').value = g.id;
+          document.getElementById('gameParticipant').value = g.participantId;
+          document.getElementById('gameStatus').value = g.status;
+          document.getElementById('gameNotes').value = g.notes || '';
+          volanteSelected = g.numbers.slice();
+        } else {
+          document.getElementById('modalGameTitle').textContent = isAdmin ? 'Novo Jogo / Cartão' : 'Enviar Meu Jogo';
+          document.getElementById('gameIdField').value = '';
+          document.getElementById('gameStatus').value = 'pending';
+          document.getElementById('gameNotes').value = '';
+          volanteSelected = [];
+        }
+        renderVolante();
+        openModal('modalGame');
+      }
+
+      function openParticipantModal(partId = null) {
+        if (currentRole !== 'admin') return;
+        const p = partId ? state.participants.find(x => x.id === partId) : null;
+        document.getElementById('modalParticipantTitle').textContent = p ? 'Editar Participante' : 'Novo Participante';
+        document.getElementById('participantIdField').value = p ? p.id : '';
+        document.getElementById('participantName').value = p ? p.name : '';
+        document.getElementById('participantDept').value = p ? p.department : '';
+        document.getElementById('participantPhone').value = p ? (p.phone || '') : '';
+        openModal('modalParticipant');
+      }
+
+      function askConfirm(title, message, cb) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        confirmCallback = cb;
+        openModal('modalConfirm');
+      }
+
+      // ================= EVENT LISTENERS =================
+      document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.nav)));
+      document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.closeModal)));
+
+      document.getElementById('btnOpenDbConfig').addEventListener('click', () => {
+        const cfg = readStoredSbConfig();
+        document.getElementById('inputSbUrl').value = cfg ? cfg.url : '';
+        document.getElementById('inputSbKey').value = cfg ? cfg.key : '';
+        openModal('modalDbConfig');
+      });
+
+      document.getElementById('formDbConfig').addEventListener('submit', async e => {
+        e.preventDefault();
+        const url = normalizeSbUrl(document.getElementById('inputSbUrl').value);
+        const key = document.getElementById('inputSbKey').value.trim();
+        if (!url || !key) return;
+        saveSbConfig(url, key);
+        closeModal('modalDbConfig');
+        showToast('Conectando ao Supabase...');
+        await initSupabaseIfConfigured();
+        if (sbMode) showToast('Supabase conectado!');
+      });
+
+      document.getElementById('btnDisconnectSb').addEventListener('click', async () => {
+        saveSbConfig('', '');
+        closeModal('modalDbConfig');
+        await initSupabaseIfConfigured();
+        showToast('Voltando ao Modo Demo Local.');
+      });
+
+      document.getElementById('btnRefreshData').addEventListener('click', async () => {
+        if (!sbMode) return;
+        try { await fetchSupabaseData(); renderAll(); showToast('Dados sincronizados!'); }
+        catch (err) { showToast('Falha ao sincronizar.', 'error'); }
+      });
+
+      // Auth Button
+      document.getElementById('btnAuthAction').addEventListener('click', async () => {
+        if (sbMode && currentUser) {
+          await sbClient.auth.signOut();
+          currentUser = null; currentProfile = null; myParticipantId = null; currentRole = 'user';
+          await fetchSupabaseData();
+          updateUIForRole();
+          showToast('Você saiu da sua conta.');
+          return;
+        }
+        if (!sbMode && currentRole === 'admin') {
+          currentRole = 'user';
+          updateUIForRole();
+          showToast('Você voltou para o modo Participante.');
+          return;
+        }
+        document.getElementById('formDemoPin').classList.toggle('hidden', sbMode);
+        document.getElementById('supabaseAuthWrap').classList.toggle('hidden', !sbMode);
+        document.getElementById('modalAuthTitle').textContent = sbMode ? 'Entrar ou Criar Conta' : 'Acesso Administrador (Demo)';
+        document.getElementById('modalAuthSub').textContent = sbMode ? 'Login simples com e-mail e senha' : 'Use o PIN padrão para testar o painel';
+        document.getElementById('sbAuthError').classList.add('hidden');
+        document.getElementById('demoPinError').classList.add('hidden');
+        openModal('modalAuth');
+      });
+
+      document.getElementById('formDemoPin').addEventListener('submit', e => {
+        e.preventDefault();
+        if (document.getElementById('inputDemoPin').value.trim() === state.adminPin) {
+          currentRole = 'admin';
+          closeModal('modalAuth');
+          updateUIForRole();
+          showToast('Modo Administrador ativado!');
+        } else {
+          const err = document.getElementById('demoPinError');
+          err.textContent = 'PIN incorreto.'; err.classList.remove('hidden');
+        }
+      });
+
+      function setAuthTab(tab) {
+        authTab = tab;
+        const isUp = tab === 'signup';
+        document.getElementById('signupExtraFields').classList.toggle('hidden', !isUp);
+        document.getElementById('btnSubmitSbAuth').textContent = isUp ? 'Criar Conta e Entrar' : 'Entrar';
+        document.getElementById('tabLogin').className = !isUp ? 'py-1.5 rounded-lg text-xs font-bold bg-white text-mega-900 shadow-sm cursor-pointer' : 'py-1.5 rounded-lg text-xs font-semibold text-slate-500 cursor-pointer';
+        document.getElementById('tabSignup').className = isUp ? 'py-1.5 rounded-lg text-xs font-bold bg-white text-mega-900 shadow-sm cursor-pointer' : 'py-1.5 rounded-lg text-xs font-semibold text-slate-500 cursor-pointer';
+      }
+      document.getElementById('tabLogin').addEventListener('click', () => setAuthTab('login'));
+      document.getElementById('tabSignup').addEventListener('click', () => setAuthTab('signup'));
+
+      document.getElementById('formSbAuth').addEventListener('submit', async e => {
+        e.preventDefault();
+        const err = document.getElementById('sbAuthError');
+        err.classList.add('hidden');
+        const email = document.getElementById('authEmail').value.trim();
+        const password = document.getElementById('authPassword').value;
+        try {
+          if (authTab === 'signup') {
+            const name = document.getElementById('authName').value.trim() || email.split('@')[0];
+            const department = document.getElementById('authDept').value.trim() || 'Geral';
+            const phone = document.getElementById('authPhone').value.trim();
+            const { data, error } = await sbClient.auth.signUp({ email, password, options: { data: { name, department, phone } } });
+            if (error) throw error;
+            if (!data.session) {
+              showToast('Conta criada! Verifique seu e-mail para confirmar.', 'warning');
+              closeModal('modalAuth');
+              return;
+            }
+            currentUser = data.session.user;
+            showToast('Cadastro realizado com sucesso!');
+          } else {
+            const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            currentUser = data.user;
+            showToast('Bem-vindo de volta!');
+          }
+          await syncProfileAndRole();
+          await fetchSupabaseData();
+          closeModal('modalAuth');
+          updateUIForRole();
+        } catch (ex) {
+          err.textContent = ex.message || 'Falha na autenticação.';
+          err.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btnDesktopAddGame').addEventListener('click', () => openGameModal());
+      document.getElementById('btnAddGameInline').addEventListener('click', () => openGameModal());
+      document.getElementById('btnRequestGameBanner').addEventListener('click', () => openGameModal());
+      document.getElementById('btnAddParticipant').addEventListener('click', () => openParticipantModal());
+
+      document.getElementById('filterSearch').addEventListener('input', renderGames);
+      document.getElementById('filterParticipant').addEventListener('change', renderGames);
+      document.getElementById('filterStatus').addEventListener('change', renderGames);
+
+      document.getElementById('volanteGrid').addEventListener('click', e => {
+        const b = e.target.closest('[data-volante-num]'); if (!b) return;
+        const n = Number(b.dataset.volanteNum); const i = volanteSelected.indexOf(n);
+        if (i >= 0) volanteSelected.splice(i, 1);
+        else if (volanteSelected.length < 20) { volanteSelected.push(n); volanteSelected.sort((a, b) => a - b); }
+        renderVolante();
+      });
+
+      document.getElementById('btnSurpresinha').addEventListener('click', () => {
+        const pool = Array.from({ length: 60 }, (_, i) => i + 1);
+        volanteSelected = Array.from({ length: 6 }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]).sort((a, b) => a - b);
+        renderVolante();
+      });
+      document.getElementById('btnClearVolante').addEventListener('click', () => { volanteSelected = []; renderVolante(); });
+
+      document.getElementById('formGame').addEventListener('submit', async e => {
+        e.preventDefault();
+        const err = document.getElementById('gameFormError');
+        if (volanteSelected.length < 6) { err.textContent = 'Selecione pelo menos 6 dezenas.'; err.classList.remove('hidden'); return; }
+        err.classList.add('hidden');
+        const id = document.getElementById('gameIdField').value;
+        const isAdmin = currentRole === 'admin';
+        const participantId = isAdmin ? document.getElementById('gameParticipant').value : myParticipantId;
+        const status = isAdmin ? document.getElementById('gameStatus').value : 'pending';
+        const notes = document.getElementById('gameNotes').value.trim();
+        const numbers = volanteSelected.slice().sort((a, b) => a - b);
+
+        try {
+          if (sbMode) {
+            if (id && isAdmin) {
+              const { error } = await sbClient.from('games').update({ participant_id: participantId, numbers, status, notes }).eq('id', id);
+              if (error) throw error;
+            } else {
+              const { error } = await sbClient.from('games').insert({ participant_id: participantId, created_by: currentUser ? currentUser.id : null, numbers, status, notes });
+              if (error) throw error;
+            }
+            await fetchSupabaseData();
+          } else {
+            if (id) {
+              const i = state.games.findIndex(g => g.id === id);
+              if (i >= 0) state.games[i] = { ...state.games[i], participantId, numbers, status, notes };
+            } else {
+              state.games.unshift({ id: 'g_' + Date.now(), participantId, numbers, status, notes, createdAt: new Date().toISOString().slice(0, 10) });
+            }
+            saveDemoState();
+          }
+          closeModal('modalGame');
+          renderAll();
+          showToast(isAdmin ? 'Jogo salvo!' : 'Jogo enviado como Pendente! Aguarde confirmação do Admin.');
+        } catch (ex) {
+          err.textContent = ex.message || 'Erro ao salvar jogo.';
+          err.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('formParticipant').addEventListener('submit', async e => {
+        e.preventDefault();
+        const id = document.getElementById('participantIdField').value;
+        const name = document.getElementById('participantName').value.trim();
+        const department = document.getElementById('participantDept').value.trim();
+        const phone = document.getElementById('participantPhone').value.trim();
+        try {
+          if (sbMode) {
+            if (id) { const { error } = await sbClient.from('participants').update({ name, department, phone }).eq('id', id); if (error) throw error; }
+            else { const { error } = await sbClient.from('participants').insert({ name, department, phone }); if (error) throw error; }
+            await fetchSupabaseData();
+          } else {
+            if (id) { const i = state.participants.findIndex(p => p.id === id); if (i >= 0) state.participants[i] = { ...state.participants[i], name, department, phone }; }
+            else { state.participants.push({ id: 'p_' + Date.now(), name, department, phone }); }
+            saveDemoState();
+          }
+          closeModal('modalParticipant'); renderAll(); showToast('Participante salvo!');
+        } catch (ex) { showToast(ex.message || 'Erro ao salvar participante.', 'error'); }
+      });
+
+      document.getElementById('btnConfirmAction').addEventListener('click', () => {
+        closeModal('modalConfirm');
+        if (typeof confirmCallback === 'function') { confirmCallback(); confirmCallback = null; }
+      });
+
+      document.body.addEventListener('click', async e => {
+        const b = e.target.closest('[data-action]'); if (!b) return;
+        const action = b.dataset.action, id = b.dataset.id;
+        if (action === 'filter-by-person') { document.getElementById('filterParticipant').value = id; switchView('games'); renderGames(); return; }
+        if (currentRole !== 'admin') return;
+
+        if (action === 'toggle-status') {
+          const g = state.games.find(x => x.id === id); if (!g) return;
+          const next = g.status === 'paid' ? 'pending' : 'paid';
+          if (sbMode) {
+            const { error } = await sbClient.from('games').update({ status: next }).eq('id', id);
+            if (error) { showToast('Erro ao atualizar status.', 'error'); return; }
+            await fetchSupabaseData();
+          } else { g.status = next; saveDemoState(); }
+          renderAll(); showToast(next === 'paid' ? 'Marcado como Pago!' : 'Movido para Pendente!', next === 'paid' ? 'success' : 'warning');
+        } else if (action === 'edit-game') {
+          openGameModal(id);
+        } else if (action === 'delete-game') {
+          askConfirm('Excluir este jogo?', 'O cartão será removido permanentemente.', async () => {
+            if (sbMode) { await sbClient.from('games').delete().eq('id', id); await fetchSupabaseData(); }
+            else { state.games = state.games.filter(x => x.id !== id); saveDemoState(); }
+            renderAll(); showToast('Jogo excluído.');
+          });
+        } else if (action === 'edit-participant') {
+          openParticipantModal(id);
+        } else if (action === 'delete-participant') {
+          askConfirm('Remover participante?', 'Os jogos vinculados também serão removidos.', async () => {
+            if (sbMode) { await sbClient.from('participants').delete().eq('id', id); await fetchSupabaseData(); }
+            else { state.participants = state.participants.filter(x => x.id !== id); state.games = state.games.filter(g => g.participantId !== id); saveDemoState(); }
+            renderAll(); showToast('Participante removido.');
+          });
+        }
+      });
+
+      document.getElementById('checkerGrid').addEventListener('click', e => {
+        const b = e.target.closest('[data-checker-num]'); if (!b) return;
+        const n = Number(b.dataset.checkerNum); const i = checkerNumbers.indexOf(n);
+        if (i >= 0) checkerNumbers.splice(i, 1);
+        else if (checkerNumbers.length < 6) { checkerNumbers.push(n); checkerNumbers.sort((a, b) => a - b); }
+        renderChecker(); renderGames();
+      });
+      document.getElementById('btnClearChecker').addEventListener('click', () => { checkerNumbers = []; renderChecker(); renderGames(); });
+
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const games = getVisibleGames();
+        const rows = games.map((g, i) => {
+          const p = getParticipant(g.participantId);
+          return [i + 1, `"${p.name}"`, `"${p.department}"`, `"${g.numbers.map(pad2).join(' - ')}"`, g.numbers.length, getGamePrice(g.numbers).toFixed(2).replace('.', ','), g.status === 'paid' ? 'Pago' : 'Pendente'].join(';');
+        });
+        const blob = new Blob(['\uFEFF' + ['#,Participante,Setor,Dezenas,Qtd,Valor,Status'.replace(/,/g, ';'), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bolao_mega_2026.csv'; a.click();
+        showToast('Planilha CSV exportada!');
+      });
+
+      document.getElementById('btnCopySummary').addEventListener('click', () => {
+        const games = getVisibleGames();
+        const total = games.reduce((a, g) => a + getGamePrice(g.numbers), 0);
+        const lines = ['🍀 BOLÃO MEGA DA VIRADA 2026', `${games.length} jogo(s) • Total: ${formatCurrency(total)}`, ''];
+        games.forEach((g, i) => lines.push(`${i + 1}. ${getParticipant(g.participantId).name}: ${g.numbers.map(pad2).join(' - ')}`));
+        copyToClipboard(lines.join('\n'));
+      });
+
+      // Init
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+      switchView('dashboard');
+      initSupabaseIfConfigured();
+    })();
+  </script>
+</body>
+</html>
